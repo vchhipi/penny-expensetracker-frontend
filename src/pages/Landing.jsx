@@ -77,6 +77,12 @@ export default function Landing() {
                 <ArrowIcon />
               </Link>
             </div>
+            <div className="lp-actions" style={{ marginTop: 12 }}>
+              <Link className="lp-btn lp-btn-secondary" to="/demo">
+                <span>Try the demo</span>
+                <ArrowIcon />
+              </Link>
+            </div>
 
             <p className="lp-bank-note">
               Penny doesn’t connect to any bank account. You add every expense yourself.

@@ -217,6 +217,9 @@ import Landing from "./pages/Landing";
 import Settings from "./pages/Settings";
 import { fetchMe, hasToken, logout, saveSetup } from "./api/auth";
 
+// Demo visitor: no sign-in, default budget, no setup step.
+const DEMO_USER = { name: "Demo visitor", email: "", monthlyBudget: 25000 };
+
 export default function App() {
   const navigate = useNavigate();
   const [me, setMe] = useState(null);
@@ -319,6 +322,10 @@ export default function App() {
         }
       />
 
+      <Route
+        path="/demo"
+        element={<Dashboard me={DEMO_USER} onLogout={() => navigate("/", { replace: true })} demo />}
+      />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
