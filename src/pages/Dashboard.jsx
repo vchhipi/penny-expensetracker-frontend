@@ -1152,6 +1152,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 const DEMO_ADD_NOTE = "Create an account to add your own expenses.";
 import "../styles/figma.css";
 import { api } from "../api/client";
+import * as demoStore from "../demo/demoStore";
 import AddExpenseModal from "../components/AddExpenseModal";
 import EmptyDashboard from "../components/EmptyDashboard";
 import ExpenseRow from "../components/ExpenseRow";
@@ -1192,7 +1193,7 @@ function ArrowIcon() {
   );
 }
 
-export default function Dashboard({ me, onLogout }) {
+export default function Dashboard({ me, onLogout, demo = false }) {
   const [expenses, setExpenses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState("");
@@ -1209,6 +1210,12 @@ export default function Dashboard({ me, onLogout }) {
   const firstName = me?.name?.split(" ")[0] || "there";
 
   const loadExpenses = useCallback(async () => {
+    if (demo) {
+      setExpenses(demoStore.getSnapshot().expenses);
+      setUpdatedAt(new Date());
+      setLoading(false);
+      return;
+    }
     try {
       setFetchError("");
       const { data } = await api.get("/expenses");
@@ -1227,6 +1234,12 @@ export default function Dashboard({ me, onLogout }) {
   useEffect(() => {
     loadExpenses();
   }, [loadExpenses]);
+
+  // Demo: keep the list in step with the in-memory store.
+  useEffect(() => {
+    if (!demo) return undefined;
+    return demoStore.subscribe(() => setExpenses(demoStore.getSnapshot().expenses));
+  }, [demo]);
 
   // "N" opens the add dialog when no field has focus.
   useEffect(() => {
@@ -1256,6 +1269,11 @@ export default function Dashboard({ me, onLogout }) {
   };
 
   const handleRemove = async (expense) => {
+    if (demo) {
+      demoStore.removeExpense(expense.id);
+      setToast("Expense removed.");
+      return;
+    }
     try {
       await api.delete(`/expenses/${expense.id}`);
       setExpenses((current) => current.filter((item) => item.id !== expense.id));
@@ -1480,7 +1498,7 @@ if (trendPct !== null) {
   );
 
   const modal = (
-    <AddExpenseModal open={modalOpen} onClose={closeModal} onSaved={handleSaved} />
+    <AddExpenseModal open={modalOpen} onClose={closeModal} onSaved={handleSaved} demo={demo} />
   );
 
   const toastNode = toast ? (

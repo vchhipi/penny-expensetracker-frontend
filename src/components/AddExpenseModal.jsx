@@ -178,6 +178,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
+import { parseQuickAdd } from "../lib/quickAdd";
+import * as demoStore from "../demo/demoStore";
 import { DEFAULT_CATEGORIES, todayISO } from "../lib/expense";
 
 const EMPTY_FORM = {
@@ -221,7 +223,7 @@ function matchCategory(aiCategory) {
   );
 }
 
-export default function AddExpenseModal({ open, onClose, onSaved }) {
+export default function AddExpenseModal({ open, onClose, onSaved, demo = false }) {
   const [form, setForm] = useState(EMPTY_FORM);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -265,6 +267,25 @@ export default function AddExpenseModal({ open, onClose, onSaved }) {
 
     if (!text) {
       setError("Describe your expense first.");
+      return;
+    }
+
+    if (demo) {
+      // Demo: read the line in the browser with the rule-based parser. No AI call.
+      const parsed = parseQuickAdd(text);
+      if (!parsed.ok) {
+        setError("Include an amount, like \u201clunch 250\u201d.");
+        return;
+      }
+      setForm((current) => ({
+        ...current,
+        title: parsed.title,
+        amount: String(parsed.amount),
+        category: DEFAULT_CATEGORIES.includes(parsed.category)
+          ? parsed.category
+          : matchCategory(parsed.category),
+        date: parsed.date,
+      }));
       return;
     }
 
@@ -325,12 +346,21 @@ export default function AddExpenseModal({ open, onClose, onSaved }) {
     setError("");
 
     try {
-      await api.post("/expenses", {
-        title: form.title.trim(),
-        amount,
-        category: form.category,
-        expense_date: form.date,
-      });
+      if (demo) {
+        demoStore.addExpense({
+          title: form.title.trim(),
+          amount,
+          category: form.category,
+          expense_date: form.date,
+        });
+      } else {
+        await api.post("/expenses", {
+          title: form.title.trim(),
+          amount,
+          category: form.category,
+          expense_date: form.date,
+        });
+      }
 
       onSaved();
     } catch (err) {
